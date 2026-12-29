@@ -7,16 +7,16 @@ Jalankan: `go test -cover ./...`
 | Bagian | Tiruan yang dipakai | Cakupan | Yang dites |
 |---|---|---|---|
 | delivery | database dan layanan tiruan | 99,4% | semua endpoint: berhasil, peran salah, data salah, kode error |
-| usecase | `internal/mock` | 89,8% | semua aturan kontrak, bayar, webhook, tugas berkala |
+| usecase | `internal/mock` | 89,5% | semua aturan kontrak, bayar, webhook, tugas berkala |
 | client | server HTTP tiruan | 94,0% | Midtrans dan layanan teman, termasuk saat error |
-| repository | `go-sqlmock` | 82,3% | query, kunci data, perubahan status |
+| repository | `go-sqlmock` | 81,9% | query, kunci data, perubahan status |
 
 Cakupan diukur dengan versi library dari Ubuntu, bisa sedikit berbeda di laptop lain.
 
-## Uji alur API (29 Desember 2026)
+## Uji alur API (30 Desember 2026)
 
 Lingkungan: PostgreSQL 16, Midtrans **tiruan**, layanan teman **mock**.
-57 pemeriksaan lolos (`scripts/smoke_test.py`):
+59 pemeriksaan lolos (`scripts/smoke_test.py`):
 
 | Kelompok | Skenario |
 |---|---|
@@ -24,7 +24,7 @@ Lingkungan: PostgreSQL 16, Midtrans **tiruan**, layanan teman **mock**.
 | Kontrak | banyak alat, total dibagi per bulan, buat, ganda 409, aktifkan, undo, batal, selesai, terminate, perpanjang, perpanjang dobel 409 |
 | Pembayaran | 5 klik bersamaan = 1 transaksi, webhook asli, palsu, dobel, cek status, link hangus |
 | Audit | bayar dua kali jadi REFUND_NEEDED, riwayat status tercatat |
-| Tugas berkala | tagihan telat, pengingat H-3 |
+| Tugas berkala | tagihan telat, pengingat H-3, kontrak setengah jadi dibereskan |
 | Laporan | total lunas benar, hanya admin |
 | UUID dan tahunan | ID bukan UUID 400, kontrak tahunan, perpanjang 1 tahun |
 

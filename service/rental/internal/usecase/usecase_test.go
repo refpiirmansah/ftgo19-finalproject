@@ -351,6 +351,34 @@ func TestRunJobs(t *testing.T) {
 	want(t, s.RunJobs(), boom)
 }
 
+// Kontrak setengah jadi dibatalkan dan stoknya dilepas.
+func TestCancelStuck(t *testing.T) {
+	s, repo, _, other := setup()
+	repo.Stuck = []domain.Contract{{ID: kontrak, Items: []domain.Item{{EquipmentID: alat, Quantity: 1}}}}
+	want(t, s.RunJobs(), nil)
+	if other.Released != 1 || !repo.Called("CloseContract") || !repo.Called("SetReleased") {
+		t.Fatal(other.Released, repo.Calls)
+	}
+
+	// Layanan alat mati: kontrak dibiarkan dulu, dicoba lagi nanti.
+	s, repo, _, other = setup()
+	repo.Stuck = []domain.Contract{{ID: kontrak, Items: []domain.Item{{EquipmentID: alat, Quantity: 1}}}}
+	other.ReserveErr = boom
+	want(t, s.RunJobs(), boom)
+	if repo.Called("CloseContract") {
+		t.Fatal("belum boleh dibatalkan")
+	}
+
+	// Stok habis: tidak ada yang dilepas, kontrak tetap dibatalkan.
+	s, repo, _, other = setup()
+	repo.Stuck = []domain.Contract{{ID: kontrak, Items: []domain.Item{{EquipmentID: alat, Quantity: 1}}}}
+	other.ReserveErr = domain.ErrConflict
+	want(t, s.RunJobs(), nil)
+	if other.Released != 0 || !repo.Called("SetReleased") {
+		t.Fatal(other.Released, repo.Calls)
+	}
+}
+
 // Pengingat.
 func TestRemind(t *testing.T) {
 	s, repo, _, other := setup()

@@ -2,11 +2,15 @@ package usecase
 
 import (
 	"errors"
+	"time"
 
 	"service-rental/internal/domain"
 )
 
-// RunJobs: tandai tagihan telat, cek transaksi PENDING, ulangi pelepasan stok.
+// Kontrak yang belum selesai dibuat selama ini dianggap gagal.
+const stuckAfter = 10 * time.Minute
+
+// RunJobs: tandai tagihan telat, cek transaksi PENDING, bereskan kontrak gagal, ulangi pelepasan stok.
 func (s *Service) RunJobs() error {
 	_, all := s.Repo.MarkOverdue(s.today())
 
@@ -15,7 +19,7 @@ func (s *Service) RunJobs() error {
 	for _, t := range pending {
 		all = errors.Join(all, s.sync(t))
 	}
-	all = errors.Join(all, s.cancelUnpaid())
+	all = errors.Join(all, s.cancelUnpaid(), s.cancelStuck())
 
 	unreleased, err := s.Repo.Unreleased()
 	all = errors.Join(all, err)
@@ -41,6 +45,44 @@ func (s *Service) cancelUnpaid() (all error) {
 		}
 	}
 	return all
+}
+
+// cancelStuck membatalkan kontrak setengah jadi, misalnya server mati saat memesan stok.
+// Setelah batal, inquiry-nya bisa dibuatkan kontrak lagi.
+func (s *Service) cancelStuck() (all error) {
+	drafts, err := s.Repo.StuckDrafts(s.Now().Add(-stuckAfter))
+	if err != nil {
+		return err
+	}
+	for _, c := range drafts {
+		all = errors.Join(all, s.cancelOne(c))
+	}
+	return all
+}
+
+// cancelOne: tidak diketahui alat mana yang sudah terpesan, jadi semuanya dipesan
+// ulang dulu (aman, reference_id sama) baru dilepas. Stok tidak bertambah salah.
+func (s *Service) cancelOne(c domain.Contract) error {
+	var reserved []domain.Item
+	for _, it := range c.Items {
+		err := s.Equipment.Reserve(c.ID, it.EquipmentID, it.Quantity)
+		if errors.Is(err, domain.ErrConflict) { // stok habis, berarti belum pernah terpesan
+			continue
+		}
+		if err != nil {
+			return err // dicoba lagi pada putaran berikutnya
+		}
+		reserved = append(reserved, it)
+	}
+	// Tanggal lama = semua tagihan dibatalkan.
+	err := s.Repo.CloseContract(c.ID, domain.Draft, domain.Cancelled, time.Date(1000, 1, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		return err
+	}
+	if err := s.releaseItems(c.ID, reserved); err != nil {
+		return err
+	}
+	return s.Repo.SetReleased(c.ID)
 }
 
 // Remind mengingatkan tagihan yang jatuh tempo dalam 3 hari. Satu tagihan satu pengingat.

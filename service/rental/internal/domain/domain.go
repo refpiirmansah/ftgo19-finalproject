@@ -164,6 +164,7 @@ type Repository interface {
 	SetReleased(id string) error
 	Unreleased() ([]Contract, error)
 	ExpiredDrafts(before time.Time) ([]Contract, error)
+	StuckDrafts(before time.Time) ([]Contract, error)
 
 	Invoice(id string) (Invoice, error)
 	Invoices(contractID string) ([]Invoice, error)

@@ -109,6 +109,11 @@ c7=contract(7,today.isoformat())[1]['data']['id']
 sql(f"UPDATE contract_histories SET created_at=created_at - INTERVAL '30 hours' WHERE contract_id='{c7}'")
 r7=call('POST','/api/v1/internal/jobs/run',hdr={'X-Internal-API-Key':env['INTERNAL_API_KEY']})
 check('lewat 24 jam dibatalkan otomatis',r7,200,call('GET',f'/api/v1/contracts/{c7}',ST)[1]['data']['status']=='CANCELLED')
+c8=contract(8,today.isoformat())[1]['data']['id']
+sql(f"UPDATE contracts SET stock_reserved=FALSE, created_at=created_at - INTERVAL '20 minutes' WHERE id='{c8}'")
+r8=call('POST','/api/v1/internal/jobs/run',hdr={'X-Internal-API-Key':env['INTERNAL_API_KEY']})
+check('kontrak setengah jadi dibereskan',r8,200,call('GET',f'/api/v1/contracts/{c8}',ST)[1]['data']['status']=='CANCELLED')
+check('inquiry bisa dipakai lagi',contract(8,today.isoformat()),201)
 check('pelaku riwayat tercatat',(200,{}),200,set(sql('SELECT DISTINCT source FROM contract_histories'))>={'USER','JOB'})
 check('webhook tersimpan',(200,{}),200,int(sql('SELECT COUNT(*) FROM webhook_logs')[0])>0 and 'WEBHOOK' in sql('SELECT DISTINCT source FROM transaction_histories'))
 check('staff tidak boleh laporan',call('GET',f'/api/v1/reports/transactions?from={today}&to={today}',ST),403)

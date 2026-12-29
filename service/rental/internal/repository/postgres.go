@@ -366,6 +366,12 @@ func (r *Repo) ExpiredDrafts(before time.Time) ([]domain.Contract, error) {
 		domain.Draft, before)
 }
 
+// Kontrak setengah jadi: masih DRAFT tetapi pemesanan stok tidak pernah selesai.
+func (r *Repo) StuckDrafts(before time.Time) ([]domain.Contract, error) {
+	return list(r.db, readContract, selectContract+`WHERE status = $1 AND stock_reserved = FALSE AND created_at < $2`,
+		domain.Draft, before)
+}
+
 // Ambil satu tagihan.
 func (r *Repo) Invoice(id string) (domain.Invoice, error) {
 	return readInvoice(r.db.QueryRow(selectInvoice+`WHERE id = $1`, id))

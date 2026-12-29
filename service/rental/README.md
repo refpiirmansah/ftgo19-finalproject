@@ -87,6 +87,9 @@ ERD ada di `docs/ERD.md`, hasil tes di `TESTING.md`.
 | ID pelacak | setiap request punya header `X-Request-ID` yang juga tertulis di log |
 | Link hangus | tagihan bisa dibayar lagi |
 | Kontrak dibuat dua kali | `inquiry_id` unik |
+| Server mati saat membuat kontrak | setelah 10 menit dibatalkan otomatis, inquiry bisa dipakai lagi |
+| Server dimatikan saat ada request | request diselesaikan dulu (maks. 10 detik) |
+| Koneksi lambat | ada batas waktu baca dan tulis |
 | Perpanjang dobel klik | wajib kirim `current_end_date` |
 | Salah klik aktivasi | `undo-activate` (ditolak kalau sudah ada pembayaran) |
 | Layanan alat mati saat melepas stok | diulang otomatis |
@@ -120,6 +123,15 @@ kontrak dihentikan hanya tagihan yang belum jatuh tempo yang dibatalkan.
 | Pengingat | satu tagihan satu kali, untuk jatuh tempo dalam 3 hari |
 | Batas bayar | kontrak DRAFT yang belum dibayar lewat 24 jam dibatalkan otomatis, stok kembali. Atur dengan `PAYMENT_DEADLINE_HOURS` (0 = mati) |
 | Bayar dulu sebelum aktivasi | nyalakan dengan `REQUIRE_FIRST_PAYMENT=true` |
+
+## Tugas berkala saat deploy
+
+Di Cloud Run server bisa "tidur", jadi tugas berkala dipanggil dari Cloud Scheduler:
+
+```
+gcloud scheduler jobs create http rental-jobs --schedule="*/5 * * * *" --uri="https://ALAMAT/api/v1/internal/jobs/run" --http-method=POST --headers="X-Internal-API-Key=ISI_KUNCI"
+gcloud scheduler jobs create http rental-reminders --schedule="0 8 * * *" --time-zone="Asia/Jakarta" --uri="https://ALAMAT/api/v1/internal/jobs/reminders" --http-method=POST --headers="X-Internal-API-Key=ISI_KUNCI"
+```
 
 ## Backup
 

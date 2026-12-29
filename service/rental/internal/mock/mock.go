@@ -17,6 +17,7 @@ type Repo struct {
 	TxList       []domain.Transaction
 	InvoiceList  []domain.Invoice
 	Unfinished   []domain.Contract
+	Stuck        []domain.Contract
 	Old          *domain.Transaction
 	Fail         map[string]error
 	Reminded     bool
@@ -92,6 +93,9 @@ func (r *Repo) LateReturns(time.Time) ([]domain.Contract, error) {
 }
 func (r *Repo) ExpiredDrafts(time.Time) ([]domain.Contract, error) {
 	return []domain.Contract{r.ContractData}, r.call("ExpiredDrafts")
+}
+func (r *Repo) StuckDrafts(time.Time) ([]domain.Contract, error) {
+	return r.Stuck, r.call("StuckDrafts")
 }
 func (r *Repo) MarkRefunded(string) error            { return r.call("MarkRefunded") }
 func (r *Repo) MarkOverdue(time.Time) (int64, error) { return 0, r.call("MarkOverdue") }

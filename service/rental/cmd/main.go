@@ -2,9 +2,14 @@ package main
 
 import (
 	"cmp"
+	"context"
+	"errors"
 	"log"
+	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 	"time"
 	_ "time/tzdata"
 
@@ -78,5 +83,34 @@ func main() {
 	r := delivery.Router(s, delivery.Config{
 		JWTSecret: must("JWT_SECRET"), InternalKey: other.InternalKey, Ping: repo.Ping,
 	})
-	log.Fatal(r.Run(":" + cmp.Or(os.Getenv("PORT"), "8084")))
+	serve(&http.Server{
+		Addr:    ":" + cmp.Or(os.Getenv("PORT"), "8084"),
+		Handler: r,
+		// Batas waktu supaya koneksi lambat tidak menumpuk.
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	})
+}
+
+// serve menjalankan server; saat diminta berhenti, request yang berjalan diselesaikan dulu.
+func serve(srv *http.Server) {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+	log.Print("server jalan di ", srv.Addr)
+
+	<-ctx.Done()
+	log.Print("mematikan server...")
+	wait, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(wait); err != nil {
+		log.Print(err)
+	}
 }
