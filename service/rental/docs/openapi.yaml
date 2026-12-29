@@ -1,0 +1,323 @@
+openapi: 3.0.3
+info:
+  title: Service Rental (Kontrak, Tagihan, Pembayaran)
+  version: "1.0"
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, bearerFormat: JWT}
+    internal: {type: apiKey, in: header, name: X-Internal-API-Key}
+tags:
+  - {name: Rumah Sakit}
+  - {name: Vendor Staff}
+  - {name: Vendor Admin}
+  - {name: Sistem}
+paths:
+  /contracts:
+    post:
+      tags: [Vendor Staff, Vendor Admin]
+      summary: "Buat kontrak dari inquiry yang DEAL"
+      description: "Peran: Staff, Admin"
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inquiry_id, start_date]
+              properties:
+                inquiry_id: {type: string, format: uuid, example: "3f2b8c1a-5d4e-4a7b-9c2f-1e6a8b9d0c11"}
+                start_date: {type: string, example: "2026-12-28"}
+      responses:
+        "201": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "409": {description: Status tidak cocok}
+    get:
+      tags: [Rumah Sakit, Vendor Staff, Vendor Admin]
+      summary: "Daftar kontrak (RS hanya miliknya)"
+      description: "Peran: RS, Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: page, in: query, required: false, schema: {type: integer}}
+        - {name: limit, in: query, required: false, schema: {type: integer}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+  /contracts/{id}:
+    get:
+      tags: [Rumah Sakit, Vendor Staff, Vendor Admin]
+      summary: "Detail kontrak"
+      description: "Peran: RS, Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+  /contracts/{id}/activate:
+    patch:
+      tags: [Vendor Staff, Vendor Admin]
+      summary: "Aktifkan kontrak DRAFT"
+      description: "Peran: Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /contracts/{id}/cancel:
+    patch:
+      tags: [Vendor Staff, Vendor Admin]
+      summary: "Batalkan kontrak DRAFT"
+      description: "Peran: Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /contracts/{id}/complete:
+    patch:
+      tags: [Vendor Staff, Vendor Admin]
+      summary: "Selesai, alat sudah kembali"
+      description: "Peran: Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /contracts/{id}/invoices:
+    get:
+      tags: [Rumah Sakit, Vendor Staff, Vendor Admin]
+      summary: "Tagihan milik kontrak"
+      description: "Peran: RS, Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+  /contracts/{id}/renew:
+    post:
+      tags: [Rumah Sakit, Vendor Admin]
+      summary: "Perpanjang kontrak ACTIVE"
+      description: "Peran: RS, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [periods, current_end_date]
+              properties:
+                periods: {type: integer, example: 2}
+                current_end_date: {type: string, example: "2027-03-28"}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /contracts/{id}/terminate:
+    patch:
+      tags: [Vendor Admin]
+      summary: "Hentikan kontrak di tengah jalan"
+      description: "Peran: Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /contracts/{id}/undo-activate:
+    patch:
+      tags: [Vendor Admin]
+      summary: "Batalkan salah klik aktivasi"
+      description: "Peran: Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /internal/jobs/reminders:
+    post:
+      tags: [Sistem]
+      summary: "Pengingat jatuh tempo H-3"
+      security: [{internal: []}]
+      responses:
+        "200": {description: Berhasil}
+        "401": {description: Token atau kunci salah}
+  /internal/jobs/run:
+    post:
+      tags: [Sistem]
+      summary: "Tandai telat, cek PENDING, lepas stok"
+      security: [{internal: []}]
+      responses:
+        "200": {description: Berhasil}
+        "401": {description: Token atau kunci salah}
+  /invoices:
+    get:
+      tags: [Vendor Staff, Vendor Admin]
+      summary: "Semua tagihan, bisa disaring status"
+      description: "Peran: Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string}}
+        - {name: page, in: query, required: false, schema: {type: integer}}
+        - {name: limit, in: query, required: false, schema: {type: integer}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+  /invoices/{id}/check-status:
+    post:
+      tags: [Rumah Sakit, Vendor Staff, Vendor Admin]
+      summary: "Cek status bayar langsung ke Midtrans"
+      description: "Peran: RS, Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /invoices/{id}/pay-link:
+    post:
+      tags: [Rumah Sakit]
+      summary: "Buat atau ambil link bayar Midtrans"
+      description: "Peran: RS"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+        "409": {description: Status tidak cocok}
+  /invoices/{id}/transactions:
+    get:
+      tags: [Rumah Sakit, Vendor Staff, Vendor Admin]
+      summary: "Riwayat transaksi tagihan"
+      description: "Peran: RS, Staff, Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+        "404": {description: Tidak ditemukan}
+  /payments/notification:
+    post:
+      tags: [Sistem]
+      summary: "Webhook Midtrans (dicek tanda tangannya)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, status_code, gross_amount, signature_key]
+              properties:
+                order_id: {type: string, example: "INV-954ade4e-1798496180615562901"}
+                status_code: {type: string, example: "200"}
+                gross_amount: {type: string, example: "1000000.00"}
+                signature_key: {type: string, example: "sha512"}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "403": {description: Tanda tangan salah}
+        "409": {description: Status tidak cocok}
+  /invoices/{id}/receipt:
+    get:
+      tags: [Rumah Sakit, Vendor Staff, Vendor Admin]
+      summary: "Struk pembayaran (halaman HTML)"
+      description: "Peran: RS, Staff, Admin. Hanya untuk tagihan PAID."
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: "Struk", content: {text/html: {schema: {type: string}}}}
+        "403": {description: "Bukan tagihan milik sendiri"}
+        "409": {description: "Tagihan belum lunas"}
+  /reports/transactions:
+    get:
+      tags: [Vendor Admin]
+      summary: "Laporan transaksi"
+      description: "Peran: Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string}}
+        - {name: to, in: query, required: true, schema: {type: string}}
+        - {name: status, in: query, required: false, schema: {type: string}}
+      responses:
+        "200": {description: Berhasil}
+        "400": {description: Data tidak valid}
+        "401": {description: Token atau kunci salah}
+        "403": {description: Tidak boleh}
+  /reports/late-returns:
+    get:
+      tags: [Vendor Staff, Vendor Admin]
+      summary: "Alat yang masa sewanya habis tapi belum kembali"
+      description: "Peran: Staff, Admin"
+      security: [{bearer: []}]
+      responses:
+        "200": {description: Berhasil}
+        "403": {description: Tidak boleh}
+  /transactions/{id}/refunded:
+    patch:
+      tags: [Vendor Admin]
+      summary: "Tandai uang sudah dikembalikan"
+      description: "Peran: Admin"
+      security: [{bearer: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Berhasil}
+        "403": {description: Tidak boleh}
+        "409": {description: Bukan REFUND_NEEDED}

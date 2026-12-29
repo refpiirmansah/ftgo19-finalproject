@@ -1,0 +1,102 @@
+// Tempel seluruh isi file ini ke https://dbdiagram.io
+
+Table contracts {
+  id uuid [pk]
+  inquiry_id uuid [unique, not null, note: 'dari Service 3']
+  hospital_id uuid [not null, note: 'dari Service 1']
+  price bigint [note: 'total harga paket']
+  period varchar [note: 'MONTHLY / YEARLY']
+  duration int [note: 'jumlah bulan atau tahun']
+  start_date date
+  end_date date
+  status varchar
+  stock_reserved boolean
+  stock_released boolean
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table contract_items {
+  contract_id uuid [not null]
+  equipment_id uuid [not null, note: 'dari Service 2']
+  quantity int
+
+  indexes {
+    (contract_id, equipment_id) [pk]
+  }
+}
+
+Table invoices {
+  id uuid [pk]
+  contract_id uuid [not null]
+  sequence int
+  amount bigint
+  due_date date
+  status varchar
+  updated_at timestamptz
+
+  indexes {
+    (contract_id, sequence) [unique]
+  }
+}
+
+Table transactions {
+  id uuid [pk]
+  invoice_id uuid [not null]
+  order_id varchar(50) [unique, not null]
+  name varchar
+  amount bigint
+  user_id uuid [note: 'dari Service 1']
+  transaction_date timestamptz
+  status varchar
+  payment_url varchar
+  updated_at timestamptz
+}
+
+Table reminders {
+  invoice_id uuid [pk]
+  sent_at timestamptz
+}
+
+Table contract_histories {
+  id uuid [pk]
+  contract_id uuid [not null]
+  status varchar
+  actor_id uuid [note: 'kosong kalau diubah sistem']
+  source varchar
+  created_at timestamptz
+}
+
+Table invoice_histories {
+  id uuid [pk]
+  invoice_id uuid [not null]
+  status varchar
+  actor_id uuid
+  source varchar
+  created_at timestamptz
+}
+
+Table transaction_histories {
+  id uuid [pk]
+  transaction_id uuid [not null]
+  status varchar
+  actor_id uuid
+  source varchar
+  created_at timestamptz
+}
+
+Table webhook_logs {
+  id uuid [pk]
+  transaction_id uuid [not null]
+  payload text
+  created_at timestamptz
+}
+
+Ref: contract_items.contract_id > contracts.id
+Ref: invoices.contract_id > contracts.id
+Ref: transactions.invoice_id > invoices.id
+Ref: reminders.invoice_id - invoices.id
+Ref: contract_histories.contract_id > contracts.id
+Ref: invoice_histories.invoice_id > invoices.id
+Ref: transaction_histories.transaction_id > transactions.id
+Ref: webhook_logs.transaction_id > transactions.id

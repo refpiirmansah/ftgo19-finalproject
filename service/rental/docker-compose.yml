@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: rahasia
+      POSTGRES_DB: rental
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "rental"]
+      interval: 5s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  rental:
+    build: .
+    env_file: .env
+    environment:
+      DB_DSN: postgres://postgres:rahasia@db:5432/rental?sslmode=disable
+    ports:
+      - "8084:8084"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
