@@ -56,6 +56,9 @@ func reply(c *gin.Context, code int, data any, err error) {
 		domain.ErrInvalid: 400, domain.ErrUpstream: 502,
 	} {
 		if errors.Is(err, target) {
+			if status == 502 { // penyebab asli dicatat supaya bisa dicari
+				log.Printf("request_id=%q upstream: %v", c.GetString("request_id"), err)
+			}
 			c.JSON(status, gin.H{"error": target.Error()})
 			return
 		}
