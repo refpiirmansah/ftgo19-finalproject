@@ -100,7 +100,7 @@ ERD ada di `docs/ERD.md`, hasil tes di `TESTING.md`.
 | Dengan | Yang dibutuhkan |
 |---|---|
 | Layanan Akun | token HS256 berisi `user_id` (UUID), `role`, `hospital_id` (UUID), `exp`; `JWT_SECRET` sama |
-| Layanan Alat | `POST /api/v1/internal/equipments/reserve` dan `/release` dengan `reference_id` (`<id kontrak>:<id alat>`), `equipment_id`, `quantity`, dipanggil sekali per jenis alat. Stok kurang = 409. `reference_id` yang sama tidak mengubah stok dua kali; release untuk alat yang tidak pernah dipesan diabaikan |
+| Layanan Alat | `POST /api/v1/internal/equipments/reserve` dan `/release` dengan `reference_id` (`<id kontrak>:<id alat>`), `equipment_id`, `quantity`, dipanggil sekali per jenis alat. Stok kurang = 409. Release wajib membawa `release_id` (`<reference_id>:release`). Permintaan yang diulang dengan ID sama tidak mengubah stok dua kali; release untuk alat yang tidak pernah dipesan dijawab 404 dan tercatat di log |
 | Layanan Tawar | `GET /api/v1/internal/inquiries/:id` berisi `id`, `status` (`DEAL`), `hospital_id`, `agreed_price`, `items[]` (`equipment_id`, `quantity`, `billing_cycle`, `duration`) |
 | Layanan Tawar (opsional) | `POST /api/v1/internal/notifications/email` untuk pengingat |
 

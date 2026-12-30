@@ -48,6 +48,10 @@ func (s Services) stock(action string, contractID, equipmentID string, qty int) 
 	// Layanan Alat mengenali panggilan ulang dari reference_id saja,
 	// jadi tiap alat dalam satu kontrak perlu reference_id sendiri.
 	body := map[string]any{"reference_id": contractID + ":" + equipmentID, "equipment_id": equipmentID, "quantity": qty}
+	if action == "release" {
+		// Isinya tetap saat diulang, jadi stok tidak bertambah dua kali.
+		body["release_id"] = contractID + ":" + equipmentID + ":release"
+	}
 	code, err := call(http.MethodPost, s.EquipmentURL+"/api/v1/internal/equipments/"+action, s.header(), body, nil)
 	if code == http.StatusConflict {
 		return domain.ErrConflict // stok tidak cukup
