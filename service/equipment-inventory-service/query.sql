@@ -53,6 +53,11 @@ CREATE INDEX IF NOT EXISTS idx_equipments_deleted_at ON equipments(deleted_at);
 CREATE INDEX IF NOT EXISTS idx_stock_movements_eq_id ON stock_movements(equipment_id);
 CREATE INDEX IF NOT EXISTS idx_stock_movements_ref_action ON stock_movements(reference_id, action);
 
+ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS release_id VARCHAR(120) NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_stock_movements_release
+    ON stock_movements(reference_id, equipment_id, release_id)
+    WHERE action = 'RELEASE' AND release_id <> '';
+
 -- 5. Seed Data Dummy
 INSERT INTO categories (id, name, description) VALUES
     ('11111111-1111-1111-1111-111111111111', 'ICU & Monitoring', 'Patient monitor, ventilator, syringe pump'),

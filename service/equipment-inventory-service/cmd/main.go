@@ -31,7 +31,7 @@ import (
 func main() {
 	cfg := config.Load()
 
-	db, err := gorm.Open(postgres.Open(cfg.DSN), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(cfg.DSN), &gorm.Config{TranslateError: true})
 	if err != nil {
 		log.Fatalf("gagal koneksi PostgreSQL: %v", err)
 	}

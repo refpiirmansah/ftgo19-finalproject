@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"crypto/subtle"
 	"net/http"
 	"strings"
 
@@ -20,16 +21,16 @@ func JWTAuth(secret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if !strings.HasPrefix(authHeader, "Bearer ") {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing or invalid Authorization header"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "header Authorization tidak ada atau tidak valid"})
 			return
 		}
 		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
 		claims := &JWTClaims{}
 		token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (any, error) {
 			return []byte(secret), nil
-		})
+		}, jwt.WithValidMethods([]string{"HS256", "HS384", "HS512"}), jwt.WithExpirationRequired())
 		if err != nil || !token.Valid {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "token tidak valid atau sudah kedaluwarsa"})
 			return
 		}
 		c.Set("user_id", claims.UserID)
@@ -46,7 +47,7 @@ func RequireRoles(roles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, _ := c.Get("role")
 		if !allowed[role.(string)] {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden: insufficient role"})
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "akses ditolak: role tidak memiliki izin"})
 			return
 		}
 		c.Next()
@@ -56,8 +57,8 @@ func RequireRoles(roles ...string) gin.HandlerFunc {
 func InternalAPIKey(expected string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		key := c.GetHeader("X-Internal-API-Key")
-		if key == "" || key != expected {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid internal API key"})
+		if subtle.ConstantTimeCompare([]byte(key), []byte(expected)) != 1 {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "internal API key tidak valid"})
 			return
 		}
 		c.Next()

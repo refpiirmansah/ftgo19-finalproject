@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 
 	"equipment-inventory-service/internal/model"
 	"equipment-inventory-service/internal/repository"
@@ -116,40 +117,45 @@ func (s *equipmentService) ArchiveEquipment(ctx context.Context, id uuid.UUID) e
 }
 
 func (s *equipmentService) UpdateStock(ctx context.Context, id uuid.UUID, req model.UpdateStockReq) (*model.Equipment, error) {
-	eq, err := s.repo.GetByID(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	qty := 1
-	if req.TotalStock != nil {
-		diff := *req.TotalStock - eq.TotalStock
-		eq.TotalStock = *req.TotalStock
-		eq.AvailableStock += diff
-		if eq.AvailableStock < 0 {
-			eq.AvailableStock = 0
+	return s.repo.UpdateStockTx(ctx, id, func(eq *model.Equipment) (*model.StockMovement, error) {
+		rented := eq.TotalStock - eq.AvailableStock - eq.MaintenanceStock
+		if rented < 0 {
+			rented = 0
 		}
-		if diff != 0 {
+
+		total, maintenance := eq.TotalStock, eq.MaintenanceStock
+		if req.TotalStock != nil {
+			total = *req.TotalStock
+		}
+		if req.MaintenanceStock != nil {
+			maintenance = *req.MaintenanceStock
+		}
+		available := total - maintenance - rented
+		if total < 0 || maintenance < 0 || available < 0 {
+			return nil, repository.ErrInvalidStock
+		}
+
+		qty := 1
+		if diff := total - eq.TotalStock; diff != 0 {
 			qty = abs(diff)
 		}
-	}
-	if req.MaintenanceStock != nil {
-		eq.MaintenanceStock = *req.MaintenanceStock
-	}
-	if req.Status == model.StatusMaintenance {
-		eq.Status = model.StatusMaintenance
-	} else {
-		eq.Status = ComputeStockStatus(eq.AvailableStock)
-	}
-	log := &model.StockMovement{
-		EquipmentID: eq.ID,
-		Action:      "ADJUST",
-		Quantity:    qty,
-		Notes:       req.Notes,
-	}
-	if err := s.repo.UpdateStockWithLog(ctx, eq, log); err != nil {
-		return nil, err
-	}
-	return eq, nil
+		eq.TotalStock, eq.MaintenanceStock, eq.AvailableStock = total, maintenance, available
+
+		switch {
+		case req.Status == model.StatusMaintenance:
+			eq.Status = model.StatusMaintenance
+		case req.Status == "" && eq.Status == model.StatusMaintenance:
+		default:
+			eq.Status = ComputeStockStatus(available)
+		}
+
+		return &model.StockMovement{
+			EquipmentID: eq.ID,
+			Action:      "ADJUST",
+			Quantity:    qty,
+			Notes:       req.Notes,
+		}, nil
+	})
 }
 
 func (s *equipmentService) ReserveStock(ctx context.Context, req model.ReserveReleaseReq) (*model.Equipment, error) {
@@ -157,6 +163,10 @@ func (s *equipmentService) ReserveStock(ctx context.Context, req model.ReserveRe
 }
 
 func (s *equipmentService) ReleaseStock(ctx context.Context, req model.ReserveReleaseReq) (*model.Equipment, error) {
+	req.ReleaseID = strings.TrimSpace(req.ReleaseID)
+	if req.ReleaseID == "" {
+		return nil, repository.ErrReleaseIDRequired
+	}
 	return s.repo.ReleaseStockTx(ctx, req, ComputeStockStatus)
 }
 

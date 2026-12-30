@@ -51,6 +51,7 @@ type StockMovement struct {
 	Action      string    `gorm:"size:30;not null" json:"action"`
 	Quantity    int       `gorm:"not null" json:"quantity"`
 	ReferenceID string    `gorm:"size:120" json:"reference_id"`
+	ReleaseID   string    `gorm:"size:120;not null" json:"release_id,omitempty"`
 	Notes       string    `json:"notes"`
 	CreatedAt   time.Time `json:"created_at"`
 }
@@ -87,20 +88,21 @@ type UpdateEquipmentReq struct {
 	Model       string         `json:"model"`
 	Description string         `json:"description"`
 	Specs       datatypes.JSON `json:"specs" swaggertype:"object"`
-	MonthlyRate *float64       `json:"monthly_rate"`
-	YearlyRate  *float64       `json:"yearly_rate"`
+	MonthlyRate *float64       `json:"monthly_rate" binding:"omitempty,gte=0"`
+	YearlyRate  *float64       `json:"yearly_rate" binding:"omitempty,gte=0"`
 }
 
 type UpdateStockReq struct {
 	TotalStock       *int   `json:"total_stock"`
 	MaintenanceStock *int   `json:"maintenance_stock"`
-	Status           string `json:"status"`
+	Status           string `json:"status" binding:"omitempty,oneof=AVAILABLE LOW_STOCK OUT_OF_STOCK MAINTENANCE"`
 	Notes            string `json:"notes"`
 }
 
 type ReserveReleaseReq struct {
 	EquipmentID uuid.UUID `json:"equipment_id" binding:"required"`
 	Quantity    int       `json:"quantity" binding:"gt=0"`
-	ReferenceID string    `json:"reference_id" binding:"required"`
+	ReferenceID string    `json:"reference_id" binding:"required,max=120"`
+	ReleaseID   string    `json:"release_id" binding:"max=120"`
 	Notes       string    `json:"notes"`
 }

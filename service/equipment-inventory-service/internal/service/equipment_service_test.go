@@ -44,8 +44,13 @@ func (m *MockEquipmentRepo) UpdateEquipment(ctx context.Context, eq *model.Equip
 func (m *MockEquipmentRepo) ArchiveEquipment(ctx context.Context, id uuid.UUID) error {
 	return m.Called(ctx, id).Error(0)
 }
-func (m *MockEquipmentRepo) UpdateStockWithLog(ctx context.Context, eq *model.Equipment, log *model.StockMovement) error {
-	return m.Called(ctx, eq, log).Error(0)
+func (m *MockEquipmentRepo) UpdateStockTx(ctx context.Context, id uuid.UUID, apply func(*model.Equipment) (*model.StockMovement, error)) (*model.Equipment, error) {
+	args := m.Called(ctx, id)
+	eq := args.Get(0).(*model.Equipment)
+	if _, err := apply(eq); err != nil {
+		return nil, err
+	}
+	return eq, args.Error(1)
 }
 func (m *MockEquipmentRepo) ReserveStockTx(ctx context.Context, req model.ReserveReleaseReq, fn func(int) string) (*model.Equipment, error) {
 	args := m.Called(ctx, req, mock.Anything)
@@ -114,7 +119,7 @@ func TestReleaseStock_Success(t *testing.T) {
 	svc := service.NewEquipmentService(mockRepo)
 
 	id := uuid.New()
-	req := model.ReserveReleaseReq{EquipmentID: id, Quantity: 2, ReferenceID: "CONTRACT-001"}
+	req := model.ReserveReleaseReq{EquipmentID: id, Quantity: 2, ReferenceID: "CONTRACT-001", ReleaseID: "REL-001"}
 	expected := &model.Equipment{ID: id, AvailableStock: 6, Status: model.StatusAvailable}
 
 	mockRepo.On("ReleaseStockTx", mock.Anything, req, mock.Anything).Return(expected, nil)
@@ -123,4 +128,26 @@ func TestReleaseStock_Success(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, 6, res.AvailableStock)
 	mockRepo.AssertExpectations(t)
+}
+
+func TestUpdateStock_KeepsRentedUnits(t *testing.T) {
+	mockRepo := new(MockEquipmentRepo)
+	svc := service.NewEquipmentService(mockRepo)
+	id := uuid.New()
+	mockRepo.On("UpdateStockTx", mock.Anything, id).Return(&model.Equipment{ID: id, TotalStock: 10, AvailableStock: 5}, nil)
+
+	maintenance := 2
+	res, err := svc.UpdateStock(context.Background(), id, model.UpdateStockReq{MaintenanceStock: &maintenance})
+	assert.NoError(t, err)
+	assert.Equal(t, 3, res.AvailableStock)
+
+	total := 6
+	_, err = svc.UpdateStock(context.Background(), id, model.UpdateStockReq{TotalStock: &total})
+	assert.ErrorIs(t, err, repository.ErrInvalidStock)
+}
+
+func TestReleaseStock_RequiresReleaseID(t *testing.T) {
+	svc := service.NewEquipmentService(new(MockEquipmentRepo))
+	_, err := svc.ReleaseStock(context.Background(), model.ReserveReleaseReq{EquipmentID: uuid.New(), Quantity: 1, ReferenceID: "CONTRACT-001"})
+	assert.ErrorIs(t, err, repository.ErrReleaseIDRequired)
 }
