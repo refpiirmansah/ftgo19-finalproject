@@ -1,0 +1,52 @@
+enum status {
+  PENDING
+  NEGOTIATING
+  DEAL
+  REJECTED
+  CANCELLED
+}
+
+table inquiries {
+  id uuid [pk, not null]
+  hospital_id uuid [not null]
+  hospital_email varchar(255) [not null]
+  hospital_name varchar(255) [not null]
+  status varchar(255) [default: 'PENDING', not null]
+  agreed_price bigint [null]
+  notes text [null]
+  created_at timestamp [default: `now()`, not null]
+  updated_at timestamp [default: `now()`, not null]
+  closed_by uuid [null]
+  closed_at timestamp [null]
+}
+
+table inquiry_items {
+  id uuid [pk, not null]
+  inquiry_id uuid [ref: > inquiries.id, not null]
+  equipment_id uuid [not null]
+  equipment_name varchar(255) [not null]
+  base_price bigint [not null]
+  quantity int [not null]
+  billing_cycle varchar(20) [not null]
+  duration int [not null]
+}
+
+table inquiry_offers {
+  id uuid [pk, not null]
+  inquiry_id uuid [ref: > inquiries.id, not null]
+  sender_user_id uuid [not null]
+  sender_role varchar(30) [not null]
+  proposed_price bigint [not null]
+  message text [null]
+  created_at timestamp [default: `now()`, not null]
+}
+
+table email_logs {
+  id uuid [pk,  not null]
+  inquiry_id uuid [ref: > inquiries.id, not null]
+  recipient_email varchar(255) [not null]
+  subject varchar(255) [not null]
+  status varchar(30) [not null]
+  email_error text [null]
+  created_at timestamp [default: `now()`, not null]
+}
