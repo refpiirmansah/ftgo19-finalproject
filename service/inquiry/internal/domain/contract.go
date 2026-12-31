@@ -31,8 +31,8 @@ type AuthUser struct {
 type EquipmentInfo struct {
 	ID             string
 	Name           string
-	MonthlyPrice   int64
-	YearlyPrice    int64
+	MonthlyRate   int64
+	YearlyRate    int64
 	AvailableStock int
 }
 

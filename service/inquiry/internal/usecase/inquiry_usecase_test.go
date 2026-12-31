@@ -78,7 +78,7 @@ func TestCreate_Success(t *testing.T) {
 	repo := &fakeRepo{}
 	equip := &fakeEquipmentClient{
 		data: &domain.EquipmentInfo{
-			ID: "eq-1", Name: "Ventilator", MonthlyPrice: 4000000, AvailableStock: 5,
+			ID: "eq-1", Name: "Ventilator", MonthlyRate: 4000000, AvailableStock: 5,
 		},
 	}
 	email := &fakeEmailSender{}
@@ -113,7 +113,7 @@ func TestCreate_Failures(t *testing.T) {
 		HospitalName: "RS A", Email: "rsa@mail.com", IsVerified: true,
 	}
 	equip := &fakeEquipmentClient{
-		data: &domain.EquipmentInfo{ID: "eq-1", MonthlyPrice: 4000000, AvailableStock: 1},
+		data: &domain.EquipmentInfo{ID: "eq-1", MonthlyRate: 4000000, AvailableStock: 1},
 	}
 
 	t.Run("hospital not verified", func(t *testing.T) {

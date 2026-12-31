@@ -98,9 +98,9 @@ func (u *inquiryUsecase) Create(ctx context.Context, user domain.AuthUser, input
 			return nil, domain.ErrEquipmentInvalid
 		}
 
-		basePrice := equip.YearlyPrice
+		basePrice := equip.YearlyRate
 		if item.BillingCycle == entity.BillingMonthly {
-			basePrice = equip.MonthlyPrice
+			basePrice = equip.MonthlyRate
 		}
 
 		items = append(items, entity.InquiryItem{
@@ -198,7 +198,7 @@ func (u *inquiryUsecase) SendOffer(ctx context.Context, user domain.AuthUser, in
 	if err := u.repo.CreateOfferAndSetNegotiating(ctx, offer); err != nil {
 		return nil, err
 	}
-	
+
 	// 4. krim email notif ke lawan nego
 	body := fmt.Sprintf("Tawaran baru untuk inquiry %s sebesar Rp %d.", inquiry.ID, proposedPrice)
 	if user.Role == entity.RoleHospital {

@@ -32,8 +32,8 @@ func (c *equipmentClient) GetByID(ctx context.Context, equipmentID string) (*dom
 		return &domain.EquipmentInfo{
 			ID: equipmentID,
 			Name: "Ventilator ICU (Stub)",
-			MonthlyPrice: 4000000,
-			YearlyPrice: 40000000,
+			MonthlyRate: 4000000,
+			YearlyRate: 40000000,
 			AvailableStock: 10,
 		}, nil
 	}
@@ -64,8 +64,8 @@ func (c *equipmentClient) GetByID(ctx context.Context, equipmentID string) (*dom
 	var payload struct {
 		ID string `json:"id"`
 		Name string `json:"name"`
-		MonthlyPrice int64 `json:"monthly_price"`
-		YearlyPrice int64 `json:"yearly_price"`
+		MonthlyRate float64 `json:"monthly_rate"`
+		YearlyRate float64 `json:"yearly_rate"`
 		AvailableStock int `json:"available_stock"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&payload); err != nil {
@@ -75,8 +75,8 @@ func (c *equipmentClient) GetByID(ctx context.Context, equipmentID string) (*dom
 	return &domain.EquipmentInfo{
 		ID: payload.ID,
 		Name: payload.Name,
-		MonthlyPrice: payload.MonthlyPrice,
-		YearlyPrice: payload.YearlyPrice,
+		MonthlyRate: int64(payload.MonthlyRate),
+		YearlyRate: int64(payload.YearlyRate),
 		AvailableStock: payload.AvailableStock,
 	}, nil
 }
