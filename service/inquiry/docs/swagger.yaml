@@ -1,0 +1,416 @@
+basePath: /
+definitions:
+  entity.EmailLog:
+    properties:
+      created_at:
+        type: string
+      email_error:
+        type: string
+      id:
+        type: string
+      inquiry_id:
+        type: string
+      recipient_email:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
+    type: object
+  entity.Inquiry:
+    properties:
+      agreed_price:
+        type: integer
+      closed_at:
+        type: string
+      closed_by:
+        type: string
+      created_at:
+        type: string
+      email_logs:
+        items:
+          $ref: '#/definitions/entity.EmailLog'
+        type: array
+      hospital_email:
+        type: string
+      hospital_id:
+        type: string
+      hospital_name:
+        type: string
+      id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/entity.InquiryItem'
+        type: array
+      notes:
+        type: string
+      offers:
+        items:
+          $ref: '#/definitions/entity.InquiryOffer'
+        type: array
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  entity.InquiryItem:
+    properties:
+      base_price:
+        type: integer
+      billing_cycle:
+        type: string
+      duration:
+        type: integer
+      equipment_id:
+        type: string
+      equipment_name:
+        type: string
+      id:
+        type: string
+      inquiry_id:
+        type: string
+      quantity:
+        type: integer
+    type: object
+  entity.InquiryOffer:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      inquiry_id:
+        type: string
+      message:
+        type: string
+      proposed_price:
+        type: integer
+      sender_role:
+        type: string
+      sender_user_id:
+        type: string
+    type: object
+  model.CreateInquiryItemRequest:
+    properties:
+      billing_cycle:
+        type: string
+      duration:
+        type: integer
+      equipment_id:
+        type: string
+      quantity:
+        type: integer
+    type: object
+  model.CreateInquiryRequest:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/model.CreateInquiryItemRequest'
+        type: array
+      notes:
+        type: string
+    type: object
+  model.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  model.RejectInquiryRequest:
+    properties:
+      reason:
+        type: string
+    type: object
+  model.SendOfferRequest:
+    properties:
+      message:
+        type: string
+      proposed_price:
+        type: integer
+    type: object
+host: localhost:8083
+info:
+  contact: {}
+  description: Microservice Service 3 untuk pengajuan sewa, negosiasi harga, dan log
+    email SMTP.
+  title: Inquiry & Negotiation Service API
+  version: "1.0"
+paths:
+  /api/v1/inquiries:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/entity.Inquiry'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Melihat semua inquiry
+      tags:
+      - Inquiries
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data inquiry
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateInquiryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/entity.Inquiry'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Membuat inquiry baru
+      tags:
+      - Inquiries
+  /api/v1/inquiries/{id}:
+    get:
+      parameters:
+      - description: Inquiry ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/entity.Inquiry'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Melihat inquiry beserta riwayat penawaran
+      tags:
+      - Inquiries
+  /api/v1/inquiries/{id}/accept:
+    patch:
+      parameters:
+      - description: Inquiry ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/entity.Inquiry'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menyetujui penawaran terakhir
+      tags:
+      - Inquiries
+  /api/v1/inquiries/{id}/email-logs:
+    get:
+      parameters:
+      - description: Inquiry ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/entity.EmailLog'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Melihat log pengiriman email SMTP
+      tags:
+      - Inquiries
+  /api/v1/inquiries/{id}/offers:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Inquiry ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Harga penawaran
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.SendOfferRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/entity.Inquiry'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Kirim penawaran harga
+      tags:
+      - Inquiries
+  /api/v1/inquiries/{id}/reject:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Inquiry ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Alasan (opsional)
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/model.RejectInquiryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/entity.Inquiry'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Menolak dan membatalkan penawaran
+      tags:
+      - Inquiries
+  /api/v1/internal/inquiries/{id}:
+    get:
+      parameters:
+      - description: Inquiry ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/entity.Inquiry'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - InternalAPIKey: []
+      summary: Detail inquiry untuk komunikasi internal (Service 4)
+      tags:
+      - Internal
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+  InternalAPIKey:
+    in: header
+    name: X-Internal-API-Key
+    type: apiKey
+swagger: "2.0"

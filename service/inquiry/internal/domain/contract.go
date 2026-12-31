@@ -12,7 +12,7 @@ var (
 	ErrUnauthorized     = errors.New("Unauthorized")
 	ErrForbidden        = errors.New("Forbidden")
 	ErrNotVerified      = errors.New("Hospital is not verified")
-	ErrInvalidStatus    = errors.New("Invalid Inquiry status transaction")
+	ErrInvalidStatus    = errors.New("Invalid Inquiry status transition")
 	ErrNoOfferToAccept  = errors.New("No offer available to accept")
 	ErrEquipmentInvalid = errors.New("Equipment not found or unavailable")
 )
@@ -31,8 +31,8 @@ type AuthUser struct {
 type EquipmentInfo struct {
 	ID             string
 	Name           string
-	MonthlyPrice   int64
-	YearlyPrice    int64
+	MonthlyRate   int64
+	YearlyRate    int64
 	AvailableStock int
 }
 
@@ -71,7 +71,7 @@ type CreateInquiryInput struct {
 type InquiryUsecase interface {
 	Create(ctx context.Context, user AuthUser, input CreateInquiryInput) (*entity.Inquiry, error)
 	GetAll(ctx context.Context, user AuthUser) ([]entity.Inquiry, error)
-	GetByID(ctx context.Context, id string) (*entity.Inquiry, error)
+	GetByID(ctx context.Context, user AuthUser, id string) (*entity.Inquiry, error)
 	GetInternalByID(ctx context.Context, inquiryID string) (*entity.Inquiry, error)
 	SendOffer(ctx context.Context, user AuthUser, inquiryID string, proposedPrice int64, message *string) (*entity.InquiryOffer, error)
 	Accept(ctx context.Context, user AuthUser, inquiryID string) (*entity.Inquiry, error)
