@@ -15,7 +15,7 @@ import (
 )
 
 // httpClient membatasi waktu tunggu supaya layanan tidak ikut macet.
-var httpClient = &http.Client{Timeout: 5 * time.Second}
+var httpClient = &http.Client{Timeout: 20 * time.Second}
 
 // call mengirim request JSON dan membaca jawabannya.
 func call(method, url string, header map[string]string, body, out any) (int, error) {
