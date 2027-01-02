@@ -466,3 +466,14 @@ func TestAs(t *testing.T) {
 		t.Fatal(repo.By)
 	}
 }
+
+// Alat tidak ada: tidak perlu dilepas, kontrak langsung dihapus.
+func TestCreateUnknownEquipment(t *testing.T) {
+	s, repo, _, other := setup()
+	other.ReserveErr = domain.ErrNotFound
+	_, err := s.Create(inq, now)
+	want(t, err, domain.ErrNotFound)
+	if other.Released != 0 || !repo.Called("DeleteContract") {
+		t.Fatal(other.Released, repo.Calls)
+	}
+}

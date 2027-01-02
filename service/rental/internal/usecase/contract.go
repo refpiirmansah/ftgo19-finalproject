@@ -112,8 +112,8 @@ func (s *Service) Create(inquiryID string, start time.Time) (domain.Contract, er
 	for i, it := range c.Items {
 		if err := s.Equipment.Reserve(c.ID, it.EquipmentID, it.Quantity); err != nil {
 			reserved := c.Items[:i+1] // hasil alat ke-i belum pasti, ikut dilepas
-			if errors.Is(err, domain.ErrConflict) {
-				reserved = c.Items[:i] // stok alat ke-i kurang, jadi tidak terpesan
+			if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrNotFound) {
+				reserved = c.Items[:i] // alat ke-i ditolak, jadi tidak terpesan
 			}
 			s.undoCreate(c, reserved)
 			return domain.Contract{}, err

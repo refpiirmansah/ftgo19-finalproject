@@ -66,7 +66,8 @@ func (s *Service) cancelOne(c domain.Contract) error {
 	var reserved []domain.Item
 	for _, it := range c.Items {
 		err := s.Equipment.Reserve(c.ID, it.EquipmentID, it.Quantity)
-		if errors.Is(err, domain.ErrConflict) { // stok habis, berarti belum pernah terpesan
+		// Stok habis atau alat tidak ada, berarti belum pernah terpesan.
+		if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrNotFound) {
 			continue
 		}
 		if err != nil {

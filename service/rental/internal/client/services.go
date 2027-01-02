@@ -56,6 +56,12 @@ func (s Services) stock(action string, contractID, equipmentID string, qty int) 
 	if code == http.StatusConflict {
 		return domain.ErrConflict // stok tidak cukup
 	}
+	if action == "reserve" && code == http.StatusNotFound && strings.Contains(err.Error(), "alat tidak ditemukan") {
+		return domain.ErrNotFound // ID alat tidak ada, jadi tidak terpesan
+	}
+	if action == "release" && code == http.StatusNotFound && strings.Contains(err.Error(), "tidak ada reservasi") {
+		return nil
+	}
 	if err != nil {
 		log.Print(err)
 		return domain.ErrUpstream

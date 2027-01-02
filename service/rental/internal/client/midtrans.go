@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -40,7 +41,8 @@ func call(method, url string, header map[string]string, body, out any) (int, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode >= 300 {
-		return res.StatusCode, fmt.Errorf("%s %s: status %d", method, url, res.StatusCode)
+		msg, _ := io.ReadAll(io.LimitReader(res.Body, 512))
+		return res.StatusCode, fmt.Errorf("%s %s: status %d %s", method, url, res.StatusCode, msg)
 	}
 	if out != nil {
 		return res.StatusCode, json.NewDecoder(res.Body).Decode(out)
