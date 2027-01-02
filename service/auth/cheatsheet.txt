@@ -1,0 +1,117 @@
+ALUR CODE: HANDLER -> USECASE -> REPO
+
+1. Handler (handler_auth.go)
+- Terima HTTP request & bind JSON ke struct input (ShouldBindJSON)
+- Cek validasi input, kalau gagal langsung return c.JSON 400
+- Kirim input ke usecase: res, err := h.Service.RegisterHospital(&input)
+- Cek err dari usecase, kalau gagal return c.JSON error (400/500)
+- Kalau sukses, kirim res ke client lewat c.JSON 201
+
+2. Usecase (uc_auth.go)
+- Terima request DTO dari handler
+- Jalankan proses bisnis (contoh: hash password pakai bcrypt)
+- Kalau proses gagal, langsung return struct kosong + err
+- Susun entity DB (models.User dan models.Hospital)
+- Panggil repo dan teruskan hasilnya ke handler: return s.Repo.RegisterHospital(user, hospital)
+
+3. Repository (repo_auth.go)
+- Terima entity DB dari usecase
+- Mulai transaksi database: tx, err := r.DB.Begin() + defer tx.Rollback()
+- Jalankan query SQL (INSERT ke tabel users & hospitals)
+- Kalau ada query gagal, return struct kosong + err (otomatis rollback)
+- Kalau semua sukses, return response struct + tx.Commit()
+
+Rumus signature:
+- Handler : func (h *UserHandler) Nama(c *gin.Context)
+- Usecase : func (s *UserService) Nama(req *models.XxxRequest) (models.XxxResponse, error)
+- Repo    : func (r *UserRepository) Nama(user models.User, hospital models.Hospital) (models.XxxResponse, error)
+
+DEPENDENCY INJECTION (DI): MAIN -> REPO -> UC -> HANDLER
+
+Inti DI: setiap layer tidak membuat sendiri alat yang dibutuhkannya,
+melainkan "dikasih" (disuntikkan) dari luar lewat main.go.
+
+Polanya sama di semua layer:
+1. struct = daftar alat yang dibutuhkan layer itu
+2. func New...(...) = menerima alat dari luar, lalu memasukkannya ke struct
+
+Urutannya dari bawah ke atas:
+
+1. Repo (butuh *sql.DB)
+- struct : type UserRepository struct { DB *sql.DB }
+- di main: userRepo := &repository.UserRepository{DB: db}
+
+2. Usecase (butuh *repository.UserRepository)
+- struct : type UserService struct { Repo *repository.UserRepository }
+- func   : func NewUserService(repo *repository.UserRepository) *UserService
+           return &UserService{Repo: repo}
+- di main: userService := usecase.NewUserService(userRepo)
+- dipakai di method: s.Repo.GetAllUsers()
+
+3. Handler (butuh *usecase.UserService)
+- struct : type UserHandler struct { Service *usecase.UserService }
+- func   : func NewUserHandler(service *usecase.UserService) *UserHandler
+           return &UserHandler{Service: service}
+- di main: userHandler := handler.NewUserHandler(userService)
+- dipakai di method: h.Service.RegisterHospital(&input)
+
+Cara ingat gampang:
+- Repo butuh DB
+- Usecase butuh Repo
+- Handler butuh Usecase
+- main.go yang merakit ketiganya
+
+LOGGING & TRACING ERROR
+
+Prinsip: bungkus error di bawah, cetak log sekali di atas.
+
+1. Repo & Usecase -> bungkus error pakai fmt.Errorf + %w
+- Repo : return ..., fmt.Errorf("repo.NamaFungsi step: %w", err)
+- UC   : return ..., fmt.Errorf("uc.NamaFungsi step: %w", err)
+- Pakai %w (bukan %v) supaya error asli tetap utuh (bisa dicek errors.Is / errors.As).
+- fmt.Errorf tidak mencetak ke terminal dan tidak dikirim ke user.
+
+2. Handler -> cetak log sekali sebelum return 500
+- log.Printf("[ERROR] %s %s: %v", c.Request.Method, c.FullPath(), err)
+- Hasil di terminal:
+  [ERROR] POST /register: uc.RegisterHospital: repo.RegisterHospital insert users: <error asli>
+
+3. Response 500 ke client
+- Jangan kirim err.Error() mentah ke client.
+- Cukup kirim pesan umum, contoh: "gagal register user".
+- Jangan pernah log data sensitif (password, hash, token JWT, secret).
+
+CARA BACA LOG ERROR
+
+Contoh:
+2027/01/02 11:41:52 [ERROR] POST /auth/register: uc.RegisterHospital: repo.RegisterHospital insert users: pq: syntax error at or near "," at column 60 (42601)
+
+Potong per tanda titik dua (:):
+- 2027/01/02 11:41:52             -> waktu kejadian
+- [ERROR] POST /auth/register     -> endpoint HTTP
+- uc.RegisterHospital             -> lewat usecase ini
+- repo.RegisterHospital insert..  -> titik persis sumber error
+- pq: ...                         -> error dari driver PostgreSQL (lib/pq)
+- at column 60                    -> posisi karakter bermasalah di query SQL
+- (42601)                         -> kode error PostgreSQL (SQLSTATE)
+
+Cara tau sumber aslinya -> baca dari kanan ke kiri:
+- Paling kanan (pq: ...) = error asli.
+- Label tepat di sebelah kirinya (repo...) = tempat pertama error terjadi di kode kita.
+- Label lebih kiri lagi (uc..., POST...) = cuma jalur lewat saat error dikirim naik ke handler.
+- Label uc./repo. itu buatan kita sendiri lewat fmt.Errorf, bukan dari doc PostgreSQL/Gin.
+
+Tips cari sendiri:
+- Copy bagian setelah "pq:" atau kode dalam kurung saja (contoh: "postgresql 42601").
+- Kode sering muncul:
+  42601 = syntax_error (PostgreSQL pakai $1, $2, bukan ?)
+  23505 = unique_violation (data duplikat)
+  23503 = foreign_key_violation (relasi ID tidak ada)
+  42P01 = undefined_table (nama tabel salah / belum ada)
+  42703 = undefined_column (nama kolom salah / belum ada)
+
+Link dokumentasi resmi:
+- PostgreSQL Error Codes : https://www.postgresql.org/docs/current/errcodes-appendix.html
+- Driver Go lib/pq       : https://pkg.go.dev/github.com/lib/pq
+- Go database/sql        : https://go.dev/doc/tutorial/database-access
+- Go fmt / log / errors  : https://pkg.go.dev/fmt | https://pkg.go.dev/log | https://pkg.go.dev/errors
